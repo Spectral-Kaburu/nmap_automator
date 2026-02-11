@@ -20,6 +20,14 @@ fi
 
 echo "🚀 Starting nmap automator for $IP"
 mkdir -p -v "results/$IP"
+
+# Create summary file
+SUMMARY="results/$IP/summary.md"
+cat > $SUMMARY << EOF
+# Nmap Automator Summary: $IP
+Updated: $(date)
+
+EOF
 echo
 
 # Launch FAST track (30s) - FOREGROUND so you see it
@@ -29,7 +37,7 @@ FAST_PID=$!
 
 # Launch DEEP track (10min) - BACKGROUND 
 echo "🔍 THREAD 2: Deep track starting (background)..."
-./deep.sh $IP &
+./deep.sh $IP > deep.out 2>&1 & # 2>&1 -> print errors where output is going too
 DEEP_PID=$!
 echo
 
@@ -37,13 +45,8 @@ echo
 wait $FAST_PID
 echo "✅ Fast track done. Waiting for deep..."
 
-# Start file watcher for notifications
-./watcher.sh $IP &
-WATCH_PID=$!
-echo
-
 # Wait for deep to finish
 wait $DEEP_PID
-kill $WATCH_PID 2>/dev/null
+cat deep.out
 
 echo "🎉 ALL DONE! Check results/$IP/"
